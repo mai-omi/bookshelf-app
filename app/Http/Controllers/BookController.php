@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreBookRequest;
 use App\Models\Book;
 use App\Models\Genre;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BookController extends Controller
 {
@@ -23,14 +28,34 @@ class BookController extends Controller
         return view('books.create', compact('genres'));
     }
 
-    /**
-     * 書籍登録フォームの保存処理は Issue #5（書籍登録画面）で実装する。
-     * ここでは「書籍を登録」ボタンからの画面遷移（受け入れ条件）を成立させるために
-     * ルート名 books.store のみ用意している。
-     */
-    public function store(): RedirectResponse
+    public function store(StoreBookRequest $request): RedirectResponse
     {
-        abort(501);
+        $genres = $request->safe()->only('genres')['genres'];
+
+        try {
+            $book = DB::transaction(function () use ($request, $genres) {
+                $book = Book::create([
+                    ...$request->safe()->except('genres'),
+                    'created_by' => Auth::id(),
+                ]);
+
+                $book->genres()->sync($genres);
+
+                return $book;
+            });
+        } catch (QueryException $e) {
+            // 2件のリクエストがほぼ同時に届いた場合、バリデーション通過直後に競合して
+            // DBのUNIQUE制約違反になることがある。その場合もフレンドリーなメッセージに変換する。
+            if ($e->getCode() === '23000') {
+                throw ValidationException::withMessages([
+                    'isbn' => 'このISBNは既に登録されています。',
+                ]);
+            }
+
+            throw $e;
+        }
+
+        return redirect()->route('books.show', $book)->with('success', '書籍を登録しました。');
     }
 
     public function show(Book $book): View
