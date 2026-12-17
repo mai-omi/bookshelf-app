@@ -35,8 +35,35 @@ class BookController extends Controller
 
     public function show(Book $book): View
     {
-        $book->load('genres');
+        $book->load(['genres', 'reviews.user', 'reviews.likedByUsers']);
 
-        return view('books.detail', compact('book'));
+        return view('books.show', compact('book'));
+    }
+
+    /**
+     * 書籍編集フォームの表示・保存処理は Issue #6（書籍編集画面）で実装する。
+     * ここでは詳細画面の「編集」ボタンからの画面遷移（認可チェック含む）のみを扱う。
+     */
+    public function edit(Book $book): View
+    {
+        $this->authorize('update', $book);
+
+        $genres = Genre::orderBy('name')->get();
+
+        return view('books.edit', compact('book', 'genres'));
+    }
+
+    public function update(): RedirectResponse
+    {
+        abort(501);
+    }
+
+    public function destroy(Book $book): RedirectResponse
+    {
+        $this->authorize('delete', $book);
+
+        $book->delete();
+
+        return redirect()->route('books.index')->with('success', '書籍を削除しました。');
     }
 }
