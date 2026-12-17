@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreBookRequest;
+use App\Http\Requests\UpdateBookRequest;
 use App\Models\Book;
 use App\Models\Genre;
 use Illuminate\Contracts\View\View;
@@ -32,28 +33,16 @@ class BookController extends Controller
     {
         $genres = $request->safe()->only('genres')['genres'];
 
-        try {
-            $book = DB::transaction(function () use ($request, $genres) {
-                $book = Book::create([
-                    ...$request->safe()->except('genres'),
-                    'created_by' => Auth::id(),
-                ]);
+        $book = $this->saveWithIsbnConflictHandling(function () use ($request, $genres) {
+            $book = Book::create([
+                ...$request->safe()->except('genres'),
+                'created_by' => Auth::id(),
+            ]);
 
-                $book->genres()->sync($genres);
+            $book->genres()->sync($genres);
 
-                return $book;
-            });
-        } catch (QueryException $e) {
-            // 2件のリクエストがほぼ同時に届いた場合、バリデーション通過直後に競合して
-            // DBのUNIQUE制約違反になることがある。その場合もフレンドリーなメッセージに変換する。
-            if ($e->getCode() === '23000') {
-                throw ValidationException::withMessages([
-                    'isbn' => 'このISBNは既に登録されています。',
-                ]);
-            }
-
-            throw $e;
-        }
+            return $book;
+        });
 
         return redirect()->route('books.show', $book)->with('success', '書籍を登録しました。');
     }
@@ -65,10 +54,6 @@ class BookController extends Controller
         return view('books.show', compact('book'));
     }
 
-    /**
-     * 書籍編集フォームの表示・保存処理は Issue #6（書籍編集画面）で実装する。
-     * ここでは詳細画面の「編集」ボタンからの画面遷移（認可チェック含む）のみを扱う。
-     */
     public function edit(Book $book): View
     {
         $this->authorize('update', $book);
@@ -78,9 +63,17 @@ class BookController extends Controller
         return view('books.edit', compact('book', 'genres'));
     }
 
-    public function update(): RedirectResponse
+    public function update(UpdateBookRequest $request, Book $book): RedirectResponse
     {
-        abort(501);
+        $genres = $request->safe()->only('genres')['genres'];
+
+        $this->saveWithIsbnConflictHandling(function () use ($request, $book, $genres) {
+            $book->update($request->safe()->except('genres'));
+
+            $book->genres()->sync($genres);
+        });
+
+        return redirect()->route('books.show', $book)->with('success', '書籍情報を更新しました。');
     }
 
     public function destroy(Book $book): RedirectResponse
@@ -90,5 +83,25 @@ class BookController extends Controller
         $book->delete();
 
         return redirect()->route('books.index')->with('success', '書籍を削除しました。');
+    }
+
+    /**
+     * 書籍の作成・更新を1つのトランザクションで実行する。2件のリクエストがほぼ同時に届いた場合、
+     * バリデーション通過直後に競合してISBNのUNIQUE制約違反になることがあるため、
+     * その場合はフレンドリーなバリデーションエラーに変換する。
+     */
+    private function saveWithIsbnConflictHandling(callable $callback): mixed
+    {
+        try {
+            return DB::transaction($callback);
+        } catch (QueryException $e) {
+            if ($e->getCode() === '23000') {
+                throw ValidationException::withMessages([
+                    'isbn' => 'このISBNは既に登録されています。',
+                ]);
+            }
+
+            throw $e;
+        }
     }
 }
