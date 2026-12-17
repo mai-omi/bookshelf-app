@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreReviewRequest;
+use App\Http\Requests\UpdateReviewRequest;
 use App\Models\Book;
 use App\Models\Review;
 use Illuminate\Contracts\View\View;
@@ -37,10 +38,6 @@ class ReviewController extends Controller
         return back();
     }
 
-    /**
-     * レビュー編集フォームの表示・保存処理は Issue #7（レビュー編集画面）で実装する。
-     * ここでは「編集」ボタンからの画面遷移（認可チェック含む）のみを扱う。
-     */
     public function edit(Review $review): View
     {
         $this->authorize('update', $review);
@@ -48,9 +45,11 @@ class ReviewController extends Controller
         return view('reviews.edit', compact('review'));
     }
 
-    public function update(): RedirectResponse
+    public function update(UpdateReviewRequest $request, Review $review): RedirectResponse
     {
-        abort(501);
+        $review->update($request->safe()->only(['rating', 'comment']));
+
+        return redirect()->route('books.show', $review->book)->with('success', 'レビューを更新しました。');
     }
 
     public function destroy(Review $review): RedirectResponse
