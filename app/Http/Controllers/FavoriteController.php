@@ -3,12 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 
 class FavoriteController extends Controller
 {
+    public function index(): View
+    {
+        $books = Auth::user()->favoriteBooks()->latest('books.created_at')->paginate(10);
+
+        return view('favorites.index', compact('books'));
+    }
+
     public function toggle(Book $book): RedirectResponse
     {
         try {
