@@ -35,9 +35,11 @@ class StoreReviewRequest extends FormRequest
     {
         return [
             'rating.required' => '評価は1〜5の範囲で選択してください。',
+            'rating.integer' => '評価は1〜5の範囲で選択してください。',
             'rating.min' => '評価は1〜5の範囲で選択してください。',
             'rating.max' => '評価は1〜5の範囲で選択してください。',
             'comment.required' => 'コメントは必須です。',
+            'comment.max' => 'コメントは1000文字以内で入力してください。',
         ];
     }
 }
