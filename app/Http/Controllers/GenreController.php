@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreGenreRequest;
 use App\Models\Genre;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -20,9 +21,11 @@ class GenreController extends Controller
         return view('genres.create');
     }
 
-    public function store(): RedirectResponse
+    public function store(StoreGenreRequest $request): RedirectResponse
     {
-        abort(501);
+        Genre::create($request->validated());
+
+        return redirect()->route('genres.index')->with('success', 'ジャンルを登録しました。');
     }
 
     public function show(Genre $genre): View
