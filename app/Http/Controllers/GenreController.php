@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Genre;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+
+class GenreController extends Controller
+{
+    public function index(): View
+    {
+        $genres = Genre::withCount('books')->orderBy('name')->get();
+
+        return view('genres.index', compact('genres'));
+    }
+
+    public function create(): View
+    {
+        return view('genres.create');
+    }
+
+    public function store(): RedirectResponse
+    {
+        abort(501);
+    }
+
+    public function show(Genre $genre): View
+    {
+        return view('genres.show', [
+            'genre' => $genre,
+            'books' => $genre->books()->with('genres')->paginate(10),
+        ]);
+    }
+
+    public function edit(Genre $genre): View
+    {
+        return view('genres.edit', compact('genre'));
+    }
+
+    public function update(): RedirectResponse
+    {
+        abort(501);
+    }
+
+    public function destroy(Genre $genre): RedirectResponse
+    {
+        if ($genre->books()->count() > 0) {
+            return redirect()->route('genres.index')->with('error', 'このジャンルには書籍が紐付いているため削除できません。');
+        }
+
+        $genre->delete();
+
+        return redirect()->route('genres.index')->with('success', 'ジャンルを削除しました。');
+    }
+}

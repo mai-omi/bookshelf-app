@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\GenreController;
 use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +28,14 @@ Route::delete('/books/{book}', [BookController::class, 'destroy'])->middleware('
 
 Route::get('/favorites', [FavoriteController::class, 'index'])->middleware('auth')->name('favorites.index');
 Route::post('/books/{book}/favorites', [FavoriteController::class, 'toggle'])->middleware('auth')->name('favorites.toggle');
+
+Route::get('/genres', [GenreController::class, 'index'])->middleware('auth')->name('genres.index');
+Route::get('/genres/create', [GenreController::class, 'create'])->middleware('auth')->name('genres.create');
+Route::post('/genres', [GenreController::class, 'store'])->middleware('auth')->name('genres.store');
+Route::get('/genres/{genre}', [GenreController::class, 'show'])->middleware('auth')->name('genres.show');
+Route::get('/genres/{genre}/edit', [GenreController::class, 'edit'])->middleware('auth')->name('genres.edit');
+Route::put('/genres/{genre}', [GenreController::class, 'update'])->middleware('auth')->name('genres.update');
+Route::delete('/genres/{genre}', [GenreController::class, 'destroy'])->middleware('auth')->name('genres.destroy');
 
 Route::post('/books/{book}/reviews', [ReviewController::class, 'store'])->middleware('auth')->name('reviews.store');
 Route::post('/reviews/{review}/like', [ReviewController::class, 'like'])->middleware('auth')->name('reviews.like');
