@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\Book;
 use App\Models\Genre;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -42,6 +43,59 @@ class BookUpdateTest extends TestCase
         $book->refresh();
         $this->assertTrue($book->genres->pluck('id')->contains($newGenre->id));
         $this->assertFalse($book->genres->pluck('id')->contains($oldGenre->id));
+    }
+
+    public function test_update_response_includes_existing_review_stats(): void
+    {
+        $user = User::factory()->create();
+        $book = Book::factory()->create();
+        $genre = Genre::factory()->create();
+        Review::factory()->create(['book_id' => $book->id, 'rating' => 4]);
+        Review::factory()->create(['book_id' => $book->id, 'rating' => 2]);
+
+        $response = $this->putJson(route('api.v1.books.update', $book), [
+            'user_id' => $user->id,
+            'title' => '更新後のタイトル',
+            'author' => '著者',
+            'isbn' => $book->isbn,
+            'published_date' => '2020-01-01',
+            'genres' => [$genre->id],
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('data.review_count', 2);
+        $response->assertJsonPath('data.average_rating', 3);
+    }
+
+    public function test_isbn_conflict_that_only_arises_during_the_update_transaction_returns_a_validation_error(): void
+    {
+        // バリデーション通過後、実際の更新クエリが走る直前（updatingイベント）に別のリクエストが
+        // 同じISBNの書籍を登録したという状況をシミュレートし、DBのUNIQUE制約違反が
+        // フレンドリーな422バリデーションエラーに変換されることを検証する。
+        $user = User::factory()->create();
+        $book = Book::factory()->create(['isbn' => '8888888888888']);
+        $genre = Genre::factory()->create();
+
+        Book::updating(function () {
+            Book::withoutEvents(function () {
+                Book::factory()->create(['isbn' => '7777777777777']);
+            });
+        });
+
+        $response = $this->putJson(route('api.v1.books.update', $book), [
+            'user_id' => $user->id,
+            'title' => 'タイトル',
+            'author' => '著者',
+            'isbn' => '7777777777777',
+            'published_date' => '2020-01-01',
+            'genres' => [$genre->id],
+        ]);
+
+        $response->assertStatus(422);
+        $this->assertSame(
+            ['このISBNは既に登録されています。'],
+            $response->json('errors.isbn')
+        );
     }
 
     public function test_created_by_is_not_changed_by_update(): void

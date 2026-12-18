@@ -7,10 +7,12 @@ use App\Http\Requests\Api\StoreBookRequest;
 use App\Http\Requests\Api\UpdateBookRequest;
 use App\Http\Resources\BookResource;
 use App\Models\Book;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BookController extends Controller
 {
@@ -53,7 +55,7 @@ class BookController extends Controller
     {
         $genres = $request->safe()->only('genres')['genres'];
 
-        $book = DB::transaction(function () use ($request, $genres) {
+        $book = $this->saveWithIsbnConflictHandling(function () use ($request, $genres) {
             $book = Book::create([
                 ...$request->safe()->except(['genres', 'user_id']),
                 'created_by' => $request->validated('user_id'),
@@ -75,12 +77,12 @@ class BookController extends Controller
     {
         $genres = $request->safe()->only('genres')['genres'];
 
-        DB::transaction(function () use ($request, $book, $genres) {
+        $this->saveWithIsbnConflictHandling(function () use ($request, $book, $genres) {
             $book->update($request->safe()->except(['genres', 'user_id']));
             $book->genres()->sync($genres);
         });
 
-        $book->load('genres');
+        $book->load(['genres', 'reviews']);
 
         return new BookResource($book);
     }
@@ -90,5 +92,25 @@ class BookController extends Controller
         $book->delete();
 
         return response()->json(null, 204);
+    }
+
+    /**
+     * 書籍の作成・更新を1つのトランザクションで実行する。2件のリクエストがほぼ同時に届いた場合、
+     * バリデーション通過直後に競合してISBNのUNIQUE制約違反になることがあるため、
+     * その場合はフレンドリーなバリデーションエラーに変換する。
+     */
+    private function saveWithIsbnConflictHandling(callable $callback): mixed
+    {
+        try {
+            return DB::transaction($callback);
+        } catch (QueryException $e) {
+            if ($e->getCode() === '23000') {
+                throw ValidationException::withMessages([
+                    'isbn' => 'このISBNは既に登録されています。',
+                ]);
+            }
+
+            throw $e;
+        }
     }
 }

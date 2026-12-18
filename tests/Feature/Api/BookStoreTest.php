@@ -42,6 +42,36 @@ class BookStoreTest extends TestCase
         $this->assertDatabaseHas('book_genre', ['book_id' => $book->id, 'genre_id' => $genre2->id]);
     }
 
+    public function test_isbn_conflict_that_only_arises_during_the_store_transaction_returns_a_validation_error(): void
+    {
+        // バリデーション通過後、実際の登録クエリが走る直前（creatingイベント）に別のリクエストが
+        // 同じISBNの書籍を登録したという状況をシミュレートし、DBのUNIQUE制約違反が
+        // フレンドリーな422バリデーションエラーに変換されることを検証する。
+        $user = User::factory()->create();
+        $genre = Genre::factory()->create();
+
+        Book::creating(function () {
+            Book::withoutEvents(function () {
+                Book::factory()->create(['isbn' => '6666666666666']);
+            });
+        });
+
+        $response = $this->postJson(route('api.v1.books.store'), [
+            'user_id' => $user->id,
+            'title' => 'タイトル',
+            'author' => '著者',
+            'isbn' => '6666666666666',
+            'published_date' => '2020-01-01',
+            'genres' => [$genre->id],
+        ]);
+
+        $response->assertStatus(422);
+        $this->assertSame(
+            ['このISBNは既に登録されています。'],
+            $response->json('errors.isbn')
+        );
+    }
+
     public function test_user_id_is_required(): void
     {
         $this->assertValidationError('user_id', '', 'ユーザーIDは必須です。');
