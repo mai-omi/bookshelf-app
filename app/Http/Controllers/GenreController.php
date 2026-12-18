@@ -29,7 +29,7 @@ class GenreController extends Controller
     {
         return view('genres.show', [
             'genre' => $genre,
-            'books' => $genre->books()->with('genres')->paginate(10),
+            'books' => $genre->books()->with('genres')->orderBy('books.id')->paginate(10),
         ]);
     }
 
