@@ -83,6 +83,17 @@ class BookIndexTest extends TestCase
         $this->assertSame(3, $response->json('meta.last_page'));
     }
 
+    public function test_default_per_page_is_twenty(): void
+    {
+        Book::factory()->count(25)->create();
+
+        $response = $this->getJson(route('api.v1.books.index'));
+
+        $response->assertOk();
+        $this->assertCount(20, $response->json('data'));
+        $this->assertSame(20, $response->json('meta.per_page'));
+    }
+
     public function test_per_page_over_the_maximum_is_rejected(): void
     {
         $response = $this->getJson(route('api.v1.books.index', ['per_page' => 101]));
