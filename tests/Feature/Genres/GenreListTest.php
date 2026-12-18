@@ -6,6 +6,7 @@ use App\Models\Book;
 use App\Models\Genre;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class GenreListTest extends TestCase
@@ -68,6 +69,26 @@ class GenreListTest extends TestCase
 
         $detailResponse = $this->actingAs($user)->get(route('genres.show', $genre));
         $detailResponse->assertStatus(200);
+    }
+
+    public function test_genre_detail_page_does_not_n_plus_one_query_each_books_genres(): void
+    {
+        $user = User::factory()->create();
+        $genre = Genre::factory()->create();
+        $books = Book::factory()->count(10)->create();
+        $genre->books()->attach($books);
+        foreach ($books as $book) {
+            $book->genres()->attach(Genre::factory()->create());
+        }
+
+        $queryCount = 0;
+        DB::listen(function () use (&$queryCount) {
+            $queryCount++;
+        });
+
+        $this->actingAs($user)->get(route('genres.show', $genre))->assertStatus(200);
+
+        $this->assertLessThan(10, $queryCount, 'Expected the genre detail page to eager-load each book\'s genres instead of querying per book.');
     }
 
     public function test_authenticated_user_can_view_the_genre_create_page(): void
