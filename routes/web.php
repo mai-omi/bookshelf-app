@@ -3,6 +3,7 @@
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GenreController;
+use App\Http\Controllers\RankingController;
 use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,8 @@ Route::get('/books/{book}', [BookController::class, 'show'])->name('books.show')
 Route::get('/books/{book}/edit', [BookController::class, 'edit'])->middleware('auth')->name('books.edit');
 Route::put('/books/{book}', [BookController::class, 'update'])->middleware('auth')->name('books.update');
 Route::delete('/books/{book}', [BookController::class, 'destroy'])->middleware('auth')->name('books.destroy');
+
+Route::get('/ranking', [RankingController::class, 'index'])->name('ranking.index');
 
 Route::get('/favorites', [FavoriteController::class, 'index'])->middleware('auth')->name('favorites.index');
 Route::post('/books/{book}/favorites', [FavoriteController::class, 'toggle'])->middleware('auth')->name('favorites.toggle');
