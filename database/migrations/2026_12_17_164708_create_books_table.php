@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('title');
             $table->string('author');
-            $table->string('isbn')->unique();
+            $table->string('isbn', 13)->unique();
             $table->date('published_date');
             $table->text('description')->nullable();
             $table->string('image_url')->nullable();
