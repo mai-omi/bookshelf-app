@@ -77,6 +77,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Redirects
+    |--------------------------------------------------------------------------
+    |
+    | Here you may configure the redirect path for specific authentication
+    | actions, which will take precedence over the default "home" path
+    | above. 要件シート シート7「機能要件一覧」より、ログアウト後はログイン画面に
+    | リダイレクトする（Fortify標準は「home」の'/'）。
+    |
+    */
+
+    'redirects' => [
+        'logout' => '/login',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Fortify Routes Prefix / Subdomain
     |--------------------------------------------------------------------------
     |
