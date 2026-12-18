@@ -41,7 +41,8 @@ class StoreGenreRequest extends FormRequest
 
     /**
      * バリデーションの汎用メッセージ（:attribute）に差し込む日本語の項目名。
-     * これがないと、name.string等の未定義メッセージで英語の項目名がそのまま表示されてしまう。
+     * これがないと、name.string等の未定義メッセージでlang/ja/validation.phpのデフォルト値
+     * （「名前」）がそのまま表示されてしまう。
      *
      * @return array<string, string>
      */
