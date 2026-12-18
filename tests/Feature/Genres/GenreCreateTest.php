@@ -20,7 +20,7 @@ class GenreCreateTest extends TestCase
         ]);
 
         $response->assertRedirect(route('genres.index'));
-        $response->assertSessionHas('success', 'ジャンルを登録しました。');
+        $response->assertSessionHas('success', 'ジャンルを作成しました。');
         $this->assertDatabaseHas('genres', ['name' => '小説']);
     }
 

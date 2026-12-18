@@ -34,9 +34,10 @@ class BookResource extends JsonResource
             'review_count' => $reviewCount ?? 0,
             'reviews' => $this->whenLoaded('reviews', fn () => $this->reviews->map(fn ($review) => [
                 'id' => $review->id,
-                'user_id' => $review->user_id,
+                'user_name' => $review->user->name,
                 'rating' => $review->rating,
                 'comment' => $review->comment,
+                'created_at' => $review->created_at,
             ])->values()),
         ];
     }

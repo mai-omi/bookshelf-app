@@ -18,7 +18,7 @@ class BookShowTest extends TestCase
         $genre = Genre::factory()->create(['name' => 'SF']);
         $book = Book::factory()->create(['title' => '銀河鉄道の夜']);
         $book->genres()->attach($genre);
-        $reviewer = User::factory()->create();
+        $reviewer = User::factory()->create(['name' => '山田太郎']);
         $review = Review::factory()->create([
             'book_id' => $book->id,
             'user_id' => $reviewer->id,
@@ -33,7 +33,10 @@ class BookShowTest extends TestCase
         $response->assertJsonPath('data.title', '銀河鉄道の夜');
         $response->assertJsonPath('data.genres.0.name', 'SF');
         $response->assertJsonPath('data.reviews.0.id', $review->id);
+        $response->assertJsonPath('data.reviews.0.user_name', '山田太郎');
         $response->assertJsonPath('data.reviews.0.comment', 'とても良い本でした。');
+        $response->assertJsonPath('data.reviews.0.created_at', $review->created_at->toJSON());
+        $response->assertJsonMissingPath('data.reviews.0.user_id');
         $response->assertJsonPath('data.average_rating', 5);
         $response->assertJsonPath('data.review_count', 1);
     }

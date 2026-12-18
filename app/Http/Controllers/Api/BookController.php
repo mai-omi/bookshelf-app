@@ -3,27 +3,22 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\IndexBookRequest;
 use App\Http\Requests\Api\StoreBookRequest;
 use App\Http\Requests\Api\UpdateBookRequest;
 use App\Http\Resources\BookResource;
 use App\Models\Book;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class BookController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(IndexBookRequest $request): AnonymousResourceCollection
     {
-        $validated = $request->validate([
-            'keyword' => ['nullable', 'string', 'max:255'],
-            'genre_id' => ['nullable', 'integer', 'exists:genres,id'],
-            'page' => ['nullable', 'integer', 'min:1'],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
-        ]);
+        $validated = $request->validated();
 
         $books = Book::query()
             ->with('genres')
@@ -39,14 +34,14 @@ class BookController extends Controller
                 $query->whereHas('genres', fn ($query) => $query->where('genres.id', $genreId));
             })
             ->latest()
-            ->paginate($validated['per_page'] ?? 10);
+            ->paginate($validated['per_page'] ?? 20);
 
         return BookResource::collection($books);
     }
 
     public function show(Book $book): BookResource
     {
-        $book->load(['genres', 'reviews']);
+        $book->load(['genres', 'reviews.user']);
 
         return new BookResource($book);
     }
@@ -82,7 +77,7 @@ class BookController extends Controller
             $book->genres()->sync($genres);
         });
 
-        $book->load(['genres', 'reviews']);
+        $book->load(['genres', 'reviews.user']);
 
         return new BookResource($book);
     }
