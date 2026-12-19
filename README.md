@@ -1,3 +1,15 @@
+## BookShelf 書籍レビューアプリ
+
+書籍の登録・レビュー・お気に入り・ジャンル管理ができるLaravel製のWebアプリケーション（公開APIを含む）。
+
+### ER図
+
+![BookShelf ER図](docs/images/er-diagram.png)
+
+鳥の足（crow's foot）記法。各テーブルの全カラム・制約の詳細は要件シートのテーブル仕様書を参照。
+
+---
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
